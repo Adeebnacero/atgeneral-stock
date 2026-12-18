@@ -8,7 +8,7 @@ export default function StockPage() {
     <>
       <PageHeader title="Stock on hand" intro="Quantities come from the stock movement ledger: receipts, sales, adjustments and returns." />
       <ComingSoon
-        phase="Products arrive in Phase 1, stock levels in Phase 3"
+        phase="Stock levels arrive in Phase 3. Products are under Products."
         items={[
           "Search by name, SKU or stock partner, filter by category",
           "Quantity on hand, reorder level and status for every product",
