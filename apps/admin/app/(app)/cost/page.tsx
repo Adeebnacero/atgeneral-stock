@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { EditOpeningStock } from "@/components/EditOpeningStock";
 import { EmptyState, Panel, buttonClass } from "@/components/ui";
 import { date, rand } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -14,13 +15,16 @@ type Latest = {
 
 export default async function CostPage() {
   const supabase = await createClient();
-  const [{ data: products }, { data: stock }, { data: costed }] = await Promise.all([
+  const [{ data: products }, { data: stock }, { data: costed }, { data: sources }] = await Promise.all([
     supabase.from("product_list").select("id, sku, name, category_path, status").order("name"),
     supabase.from("product_stock").select("*"),
     supabase.from("shipment_lines")
       .select("product_id, qty, customs_value_zar, duty_zar, import_vat_zar, charges_zar, landed_unit_cost, shipment:shipments!inner(id, reference, received_on, vat_in_cost, status)")
       .eq("shipment.status", "received"),
+    supabase.from("stock_movements").select("product_id, source_type"),
   ]);
+  // Opening stock can be edited here until stock has come in or gone out any other way.
+  const otherHistory = new Set((sources ?? []).filter((m) => m.source_type !== "opening").map((m) => m.product_id));
 
   const stockBy = new Map((stock ?? []).map((s) => [s.product_id, s]));
   const latestBy = new Map<string, Latest>();
@@ -53,7 +57,7 @@ export default async function CostPage() {
         <Panel><p className="text-xs font-semibold tracking-wide text-faint uppercase">Products in stock</p><p className="font-display text-3xl font-bold text-strong">{rows.filter((p) => (stockBy.get(p.id!)?.on_hand ?? 0) > 0).length}</p></Panel>
       </div>
 
-      <Panel title="Cost per product" intro="Average cost is what the system uses for stock value and pricing. The breakdown is from the most recent shipment.">
+      <Panel title="Cost per product" intro="Average cost is what the system uses for stock value and pricing. The breakdown is from the most recent shipment. Opening stock can be edited until new stock is received; shipment costs are changed by reversing the shipment.">
         {rows.length ? (
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full min-w-[900px] text-sm">
@@ -67,7 +71,8 @@ export default async function CostPage() {
                   <th className="px-3 py-2.5 text-right">Duty</th>
                   <th className="px-3 py-2.5 text-right">Import VAT</th>
                   <th className="px-3 py-2.5 text-right">Fees</th>
-                  <th className="px-5 py-2.5 text-right sm:px-6">Landed</th>
+                  <th className="px-3 py-2.5 text-right">Landed</th>
+                  <th className="px-5 py-2.5 text-right sm:px-6"><span className="sr-only">Edit</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -87,7 +92,14 @@ export default async function CostPage() {
                       <td className="px-3 py-2.5 text-right text-muted">{l ? rand(l.duty) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-muted">{l ? rand(l.vat) : "—"}</td>
                       <td className="px-3 py-2.5 text-right text-muted">{l ? rand(l.fees) : "—"}</td>
-                      <td className="px-5 py-2.5 text-right sm:px-6">{l ? rand(l.unit) : "—"}</td>
+                      <td className="px-3 py-2.5 text-right">{l ? rand(l.unit) : "—"}</td>
+                      <td className="px-5 py-2.5 text-right align-top sm:px-6">
+                        {!otherHistory.has(p.id!) ? (
+                          <EditOpeningStock productId={p.id!} name={p.name!} qty={s?.on_hand ?? 0} cost={Number(s?.on_hand ? s.avg_cost : s?.last_unit_cost ?? 0)} />
+                        ) : l ? (
+                          <Link href={`/shipments/${l.shipmentId}`} className="text-xs text-faint hover:underline" title="Reverse the shipment to change its costs">Via shipment</Link>
+                        ) : null}
+                      </td>
                     </tr>
                   );
                 })}

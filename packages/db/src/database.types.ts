@@ -250,6 +250,7 @@ export type Database = {
     Functions: {
       receive_shipment: { Args: { p_shipment_id: string; p_received_on?: string }; Returns: undefined };
       reverse_shipment: { Args: { p_shipment_id: string }; Returns: undefined };
+      correct_opening_stock: { Args: { p_product_id: string; p_qty: number; p_unit_cost: number }; Returns: undefined };
       record_opening_stock: { Args: { p_lines: Json; p_on?: string }; Returns: number };
       allocate_cents: { Args: { total: number; weights: number[] }; Returns: number[] };
       shipment_costing: {

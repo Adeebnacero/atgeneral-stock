@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { EditOpeningStock } from "@/components/EditOpeningStock";
 import { Badge, FormMessage, Panel } from "@/components/ui";
 import { isUuid } from "@/lib/forms";
 import { date, rand } from "@/lib/money";
@@ -49,7 +50,12 @@ export default async function ProductPage({ params, searchParams }: {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <ProductForm key={product.updated_at} product={product} categories={categories} />
         <div className="flex flex-col gap-5">
-          <Panel title="Stock">
+          <Panel
+            title="Stock"
+            actions={moves?.length && moves.every((m) => m.source_type === "opening") ? (
+              <EditOpeningStock productId={product.id} name={product.name} qty={stock?.on_hand ?? 0} cost={Number(stock?.on_hand ? stock.avg_cost : stock?.last_unit_cost ?? 0)} />
+            ) : undefined}
+          >
             <div className="grid grid-cols-3 gap-3">
               <div><p className="text-xs text-faint">On hand</p><p className="font-display text-2xl font-bold text-strong">{stock?.on_hand ?? 0}</p></div>
               <div><p className="text-xs text-faint">Average cost</p><p className="font-display text-2xl font-bold text-strong">{stock?.on_hand ? rand(stock.avg_cost) : "—"}</p></div>
