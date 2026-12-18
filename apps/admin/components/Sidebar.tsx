@@ -9,6 +9,7 @@ const NAV = [
   { href: "/products", label: "Products" },
   { href: "/categories", label: "Categories" },
   { href: "/partners", label: "Stock partners" },
+  { href: "/shipments", label: "Shipments" },
   { href: "/stock", label: "Stock on hand" },
   { href: "/cost", label: "Cost & import" },
   { href: "/pricing", label: "Pricing" },

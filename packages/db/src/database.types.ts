@@ -1,4 +1,4 @@
-// Database types for the public schema, matching the live project after the catalogue migration.
+// Database types for the public schema, matching the live project after the receiving migration.
 // Regenerate after each migration with: pnpm --filter @atg/db gen  (needs SUPABASE_PROJECT_ID and a Supabase login)
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -46,6 +46,72 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "categories_parent_id_fkey"; columns: ["parent_id"]; isOneToOne: false; referencedRelation: "categories"; referencedColumns: ["id"] },
         ];
+      };
+      locations: {
+        Row: { created_at: string; id: string; is_default: boolean; name: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      shipments: {
+        Row: {
+          created_at: string; created_by: string | null; currency: string; customs_entry_no: string | null;
+          duty_billed: number | null; fx_rate: number | null; id: string; import_vat_billed: number | null;
+          invoice_date: string | null; invoice_no: string | null; is_import: boolean; notes: string | null;
+          other_charges: number; rand_paid: number | null; received_at: string | null; received_by: string | null;
+          received_on: string | null; reference: string; sacu: boolean; status: Enum["shipment_status"];
+          supplier_id: string; updated_at: string; vat_in_cost: boolean | null;
+        };
+        Insert: {
+          customs_entry_no?: string | null; duty_billed?: number | null; import_vat_billed?: number | null;
+          invoice_date?: string | null; invoice_no?: string | null; notes?: string | null; other_charges?: number;
+          rand_paid?: number | null; supplier_id: string;
+          // Filled in by the database from the partner.
+          currency?: string; is_import?: boolean; sacu?: boolean;
+        };
+        Update: {
+          customs_entry_no?: string | null; duty_billed?: number | null; import_vat_billed?: number | null;
+          invoice_date?: string | null; invoice_no?: string | null; notes?: string | null; other_charges?: number;
+          rand_paid?: number | null;
+        };
+        Relationships: [
+          { foreignKeyName: "shipments_supplier_id_fkey"; columns: ["supplier_id"]; isOneToOne: false; referencedRelation: "suppliers"; referencedColumns: ["id"] },
+        ];
+      };
+      shipment_lines: {
+        Row: {
+          charges_zar: number | null; created_at: string; created_by: string | null; customs_value_zar: number | null;
+          duty_pct: number; duty_zar: number | null; id: string; import_vat_zar: number | null;
+          landed_total_zar: number | null; landed_unit_cost: number | null; product_id: string; qty: number;
+          shipment_id: string; unit_price: number; updated_at: string;
+        };
+        Insert: { duty_pct?: number; product_id: string; qty: number; shipment_id: string; unit_price: number };
+        Update: { duty_pct?: number; qty?: number; unit_price?: number };
+        Relationships: [
+          { foreignKeyName: "shipment_lines_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+          { foreignKeyName: "shipment_lines_shipment_id_fkey"; columns: ["shipment_id"]; isOneToOne: false; referencedRelation: "shipments"; referencedColumns: ["id"] },
+        ];
+      };
+      stock_movements: {
+        Row: {
+          created_at: string; created_by: string | null; id: number; location_id: string; note: string | null;
+          occurred_on: string; product_id: string; qty: number; source_id: string | null; source_type: string | null;
+          type: Enum["movement_type"]; unit_cost: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          { foreignKeyName: "stock_movements_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
+      };
+      stock_levels: {
+        Row: {
+          avg_cost: number; last_unit_cost: number | null; location_id: string; on_hand: number; product_id: string;
+          total_value: number; updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
       };
       product_images: {
         Row: {
@@ -153,6 +219,23 @@ export type Database = {
         };
         Relationships: [];
       };
+      shipment_list: {
+        Row: {
+          created_at: string | null; currency: string | null; duty_billed: number | null; foreign_total: number | null;
+          id: string | null; import_vat_billed: number | null; invoice_date: string | null; invoice_no: string | null;
+          is_import: boolean | null; landed_total: number | null; line_count: number | null; other_charges: number | null;
+          rand_paid: number | null; received_on: string | null; reference: string | null;
+          status: Enum["shipment_status"] | null; supplier_id: string | null; supplier_name: string | null; unit_count: number | null;
+        };
+        Relationships: [];
+      };
+      product_stock: {
+        Row: {
+          avg_cost: number | null; has_history: boolean | null; last_unit_cost: number | null; on_hand: number | null;
+          product_id: string | null; stock_value: number | null;
+        };
+        Relationships: [];
+      };
       product_list: {
         Row: {
           barcode: string | null; brand: string | null; category_ancestor_ids: string[] | null; category_id: string | null;
@@ -164,9 +247,24 @@ export type Database = {
         Relationships: [];
       };
     };
-    Functions: Record<string, never>;
+    Functions: {
+      receive_shipment: { Args: { p_shipment_id: string; p_received_on?: string }; Returns: undefined };
+      reverse_shipment: { Args: { p_shipment_id: string }; Returns: undefined };
+      record_opening_stock: { Args: { p_lines: Json; p_on?: string }; Returns: number };
+      allocate_cents: { Args: { total: number; weights: number[] }; Returns: number[] };
+      shipment_costing: {
+        Args: { p_shipment_id: string };
+        Returns: {
+          line_id: string; product_id: string; qty: number; unit_price: number; duty_pct: number; fx_rate: number | null;
+          customs_value: number; duty_estimate: number; duty: number; import_vat_estimate: number; import_vat: number;
+          charges: number; landed_total: number; landed_unit_cost: number; vat_in_cost: boolean;
+        }[];
+      };
+    };
     Enums: {
       app_role: "owner" | "manager" | "clerk" | "viewer";
+      movement_type: "opening" | "receipt" | "receipt_reversal" | "sale" | "return" | "adjustment" | "write_off" | "count_correction";
+      shipment_status: "ordered" | "received";
       product_status: "active" | "archived";
       supplier_kind: "local" | "import";
       theme_mode: "dark" | "light" | "system";

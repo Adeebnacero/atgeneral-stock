@@ -21,11 +21,13 @@ export default async function ProductsPage({ searchParams }: {
   const term = q.trim().replace(/[%,()]/g, " ");
   if (term) query = query.or(`name.ilike.%${term}%,sku.ilike.%${term}%,barcode.ilike.%${term}%,brand.ilike.%${term}%`);
 
-  const [{ data: products }, categories, { count: total }] = await Promise.all([
+  const [{ data: products }, categories, { count: total }, { data: stock }] = await Promise.all([
     query,
     loadCategoryChoices(supabase),
     supabase.from("products").select("id", { count: "exact", head: true }),
+    supabase.from("product_stock").select("product_id, on_hand, has_history"),
   ]);
+  const stockBy = new Map((stock ?? []).map((s) => [s.product_id, s]));
   const filtered = !!(term || isUuid(category) || show !== "active");
 
   return (
@@ -62,7 +64,7 @@ export default async function ProductsPage({ searchParams }: {
                   <th className="px-3 py-2.5">Stock partner</th>
                   <th className="px-3 py-2.5 text-right">Markup</th>
                   <th className="px-3 py-2.5 text-right">Duty</th>
-                  <th className="px-5 py-2.5 text-right sm:px-6">Reorder at</th>
+                  <th className="px-5 py-2.5 text-right sm:px-6">On hand</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,7 +95,14 @@ export default async function ProductsPage({ searchParams }: {
                     </td>
                     <td className="px-3 py-2.5 text-right">{p.markup_pct !== null ? <strong className="text-strong">{pct(p.markup_pct)}</strong> : <span className="text-muted">{pct(p.effective_markup_pct)}</span>}</td>
                     <td className="px-3 py-2.5 text-right">{p.duty_pct !== null ? <strong className="text-strong">{pct(p.duty_pct)}</strong> : <span className="text-muted">{pct(p.effective_duty_pct)}</span>}</td>
-                    <td className="px-5 py-2.5 text-right sm:px-6">{p.reorder_level}</td>
+                    <td className="px-5 py-2.5 text-right sm:px-6">
+                      {(() => {
+                        const st = stockBy.get(p.id!);
+                        if (!st?.has_history) return <span className="text-faint">—</span>;
+                        const low = (st.on_hand ?? 0) <= (p.reorder_level ?? 0);
+                        return <span className={low ? "font-semibold text-warn" : "font-semibold text-strong"} title={`Reorder at ${p.reorder_level}`}>{st.on_hand}</span>;
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
