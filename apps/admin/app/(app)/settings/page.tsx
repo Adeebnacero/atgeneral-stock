@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@/components/PageHeader";
+import { createClient } from "@/lib/supabase/server";
+import { parseTheme } from "@/lib/theme";
+import { ThemePicker } from "./ThemePicker";
+
+export const metadata: Metadata = { title: "Settings" };
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-4 border-t border-line py-3.5 text-sm">
+      <span className="text-muted">{label}</span>
+      <span className="font-semibold text-strong">{value}</span>
+    </div>
+  );
+}
+
+export default async function SettingsPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const [{ data: prefs }, { data: settings }, { data: profile }] = await Promise.all([
+    supabase.from("user_preferences").select("theme").eq("user_id", user!.id).maybeSingle(),
+    supabase.from("current_business_settings").select("*").maybeSingle(),
+    supabase.from("profiles").select("full_name, role").eq("user_id", user!.id).maybeSingle(),
+  ]);
+
+  return (
+    <>
+      <PageHeader title="Settings" intro="How the system looks and how ATGeneral prices stock." />
+      <div className="flex max-w-[900px] flex-col gap-5">
+        <section className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-6">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-strong">Appearance</h2>
+            <p className="mt-1 text-sm text-muted">Choose a theme. It&apos;s remembered for your login on every device.</p>
+          </div>
+          <ThemePicker initial={parseTheme(prefs?.theme)} />
+        </section>
+
+        <section className="flex flex-col rounded-xl border border-line bg-panel p-6">
+          <h2 className="mb-2 font-display text-lg font-semibold text-strong">Business defaults</h2>
+          <Row label="Currency" value={settings?.base_currency === "ZAR" ? "South African Rand (ZAR)" : settings?.base_currency ?? "—"} />
+          <Row
+            label="VAT status"
+            value={settings?.vat_registered ? "VAT-registered · import VAT claimable" : "Not VAT-registered · import VAT counted as cost"}
+          />
+          <Row label="Pricing method" value="Markup per category" />
+          <Row label="Price rounding" value={settings?.rounding_rule === "x9.99" ? "Up to the next R x9.99" : "No rounding"} />
+          <Row label="Minimum margin warning" value={settings?.min_margin_pct != null ? `${Number(settings.min_margin_pct)}%` : "—"} />
+        </section>
+
+        <section className="flex flex-col rounded-xl border border-line bg-panel p-6">
+          <h2 className="mb-2 font-display text-lg font-semibold text-strong">Your account</h2>
+          <Row label="Name" value={profile?.full_name ?? "—"} />
+          <Row label="Email" value={user?.email ?? "—"} />
+          <Row label="Role" value={profile?.role ? profile.role[0]!.toUpperCase() + profile.role.slice(1) : "—"} />
+          <form action="/auth/signout" method="post" className="border-t border-line pt-4">
+            <button type="submit" className="min-h-11 rounded-lg bg-btn px-4 text-sm font-semibold text-strong hover:bg-btnh">
+              Sign out
+            </button>
+          </form>
+        </section>
+      </div>
+    </>
+  );
+}

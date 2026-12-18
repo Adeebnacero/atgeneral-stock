@@ -1,0 +1,44 @@
+name: Nightly database backup
+
+# Supabase Free has no automatic backups and pauses quiet projects after a week.
+# This job exports the database every night (which also keeps the project active)
+# and stores an encrypted copy as a private workflow artifact for 30 days.
+
+on:
+  schedule:
+    - cron: "17 0 * * *" # 02:17 South African time
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    container: postgres:17
+    steps:
+      - name: Export database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          mkdir -p backup
+          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=private --schema=auth --schema=storage \
+            --file="backup/atgeneral-stock-$stamp.dump"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
+          for f in backup/*.dump; do
+            gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+              --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
+            rm "$f"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.STAMP }}
+          path: backup/*.gpg
+          retention-days: 30
+          if-no-files-found: error

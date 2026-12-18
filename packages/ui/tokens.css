@@ -1,0 +1,89 @@
+/* ATGeneral Direction A design tokens. Dark is the default; light and "match device" switch the same variables. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --atg-bg: #0e0f10;
+  --atg-panel2: #131416;
+  --atg-panel: #16181a;
+  --atg-hover: #1b1d20;
+  --atg-line0: #1f2124;
+  --atg-line: #222427;
+  --atg-line2: #2a2d31;
+  --atg-btn: #24262a;
+  --atg-btnh: #2f3237;
+  --atg-accs: #1f2a14;
+  --atg-sel: #1a2412;
+  --atg-strong: #ffffff;
+  --atg-text: #e6e8ea;
+  --atg-text2: #c9ccd0;
+  --atg-muted: #a9adb2;
+  --atg-faint: #8b9096;
+  --atg-accent: #7ac231;
+  --atg-acct: #b4ec78;
+  --atg-okt: #a6e06a;
+  --atg-warn: #f5b84a;
+  --atg-neg: #ff8a80;
+  --atg-lowb: #3a2a0e;
+  --atg-outb: #3d1616;
+  --atg-impb: #162636;
+  --atg-impt: #8cc4f5;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --atg-bg: #f4f5f2;
+  --atg-panel2: #ffffff;
+  --atg-panel: #ffffff;
+  --atg-hover: #eef0eb;
+  --atg-line0: #e3e5e0;
+  --atg-line: #e6e8e3;
+  --atg-line2: #d9dcd5;
+  --atg-btn: #eef0eb;
+  --atg-btnh: #e2e5de;
+  --atg-accs: #e8f4da;
+  --atg-sel: #f1f8e8;
+  --atg-strong: #111214;
+  --atg-text: #1c1e21;
+  --atg-text2: #33363a;
+  --atg-muted: #4f545a;
+  --atg-faint: #5d6268;
+  --atg-accent: #7ac231;
+  --atg-acct: #3e7a0e;
+  --atg-okt: #2f6209;
+  --atg-warn: #8a5300;
+  --atg-neg: #b3261e;
+  --atg-lowb: #fdf0d5;
+  --atg-outb: #fce3e1;
+  --atg-impb: #e3eef9;
+  --atg-impt: #1f4e7a;
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    color-scheme: light;
+    --atg-bg: #f4f5f2;
+    --atg-panel2: #ffffff;
+    --atg-panel: #ffffff;
+    --atg-hover: #eef0eb;
+    --atg-line0: #e3e5e0;
+    --atg-line: #e6e8e3;
+    --atg-line2: #d9dcd5;
+    --atg-btn: #eef0eb;
+    --atg-btnh: #e2e5de;
+    --atg-accs: #e8f4da;
+    --atg-sel: #f1f8e8;
+    --atg-strong: #111214;
+    --atg-text: #1c1e21;
+    --atg-text2: #33363a;
+    --atg-muted: #4f545a;
+    --atg-faint: #5d6268;
+    --atg-acct: #3e7a0e;
+    --atg-okt: #2f6209;
+    --atg-warn: #8a5300;
+    --atg-neg: #b3261e;
+    --atg-lowb: #fdf0d5;
+    --atg-outb: #fce3e1;
+    --atg-impb: #e3eef9;
+    --atg-impt: #1f4e7a;
+  }
+}
