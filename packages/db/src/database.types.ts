@@ -181,6 +181,63 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      sales_channels: {
+        Row: { active: boolean; created_at: string; id: string; name: string; sort_order: number };
+        Insert: { active?: boolean; created_at?: string; id?: string; name: string; sort_order?: number };
+        Update: { active?: boolean; created_at?: string; id?: string; name?: string; sort_order?: number };
+        Relationships: [];
+      };
+      adjustment_reasons: {
+        Row: { active: boolean; created_at: string; direction: Enum["stock_direction"]; id: string; name: string; sort_order: number };
+        Insert: { active?: boolean; created_at?: string; direction: Enum["stock_direction"]; id?: string; name: string; sort_order?: number };
+        Update: { active?: boolean; created_at?: string; direction?: Enum["stock_direction"]; id?: string; name?: string; sort_order?: number };
+        Relationships: [];
+      };
+      sales: {
+        Row: {
+          channel_id: string | null; created_at: string; created_by: string | null; customer_id: string | null; document_id: string | null;
+          id: string; note: string | null; reference: string; reversed_at: string | null; sold_on: string; status: Enum["sale_status"];
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      sale_lines: {
+        Row: {
+          id: string; line_total: number; product_id: string; qty: number; sale_id: string; sort_order: number; unit_cost: number; unit_price: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          { foreignKeyName: "sale_lines_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
+      };
+      stock_adjustments: {
+        Row: {
+          adjusted_on: string; created_at: string; created_by: string | null; id: string; note: string | null; product_id: string;
+          qty: number; reason_id: string; unit_cost: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      stock_counts: {
+        Row: {
+          category_id: string | null; closed_at: string | null; counted_on: string | null; created_by: string | null; id: string;
+          note: string | null; reference: string; scope_label: string; started_at: string; status: Enum["count_status"];
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      stock_count_lines: {
+        Row: { count_id: string; counted: number | null; expected: number; id: string; product_id: string };
+        Insert: never;
+        Update: { counted?: number | null };
+        Relationships: [
+          { foreignKeyName: "stock_count_lines_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
+      };
       product_images: {
         Row: {
           alt_text: string | null; created_at: string; created_by: string | null; id: string; product_id: string;
@@ -307,6 +364,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      sale_list: {
+        Row: {
+          channel_id: string | null; channel_name: string | null; cost: number | null; created_at: string | null; customer_id: string | null;
+          customer_name: string | null; document_id: string | null; document_number: string | null; id: string | null; item_count: number | null;
+          note: string | null; profit: number | null; reference: string | null; sold_on: string | null; status: Enum["sale_status"] | null;
+          total: number | null;
+        };
+        Relationships: [];
+      };
+      adjustment_list: {
+        Row: {
+          adjusted_on: string | null; created_at: string | null; direction: Enum["stock_direction"] | null; id: string | null; note: string | null;
+          product_id: string | null; product_name: string | null; qty: number | null; reason_id: string | null; reason_name: string | null;
+          sku: string | null; unit_cost: number | null; value: number | null;
+        };
+        Relationships: [];
+      };
+      low_stock: {
+        Row: {
+          category_id: string | null; last_unit_cost: number | null; name: string | null; on_hand: number | null; product_id: string | null;
+          reorder_level: number | null; sku: string | null;
+        };
+        Relationships: [];
+      };
       product_stock: {
         Row: {
           avg_cost: number | null; has_history: boolean | null; last_unit_cost: number | null; on_hand: number | null;
@@ -326,6 +407,12 @@ export type Database = {
       };
     };
     Functions: {
+      record_sale: { Args: { p: Json }; Returns: string };
+      reverse_sale: { Args: { p_sale: string }; Returns: undefined };
+      record_adjustment: { Args: { p_product: string; p_reason: string; p_qty: number; p_on?: string; p_note?: string | null }; Returns: string };
+      start_stock_count: { Args: { p_category?: string | null; p_note?: string | null }; Returns: string };
+      post_stock_count: { Args: { p_count: string; p_on?: string }; Returns: number };
+      cancel_stock_count: { Args: { p_count: string }; Returns: undefined };
       receive_shipment: { Args: { p_shipment_id: string; p_received_on?: string }; Returns: undefined };
       reverse_shipment: { Args: { p_shipment_id: string }; Returns: undefined };
       convert_quote_to_invoice: { Args: { p_quote_id: string }; Returns: string };
@@ -348,6 +435,9 @@ export type Database = {
       payment_method: "eft" | "cash" | "card" | "other";
       movement_type: "opening" | "receipt" | "receipt_reversal" | "sale" | "return" | "adjustment" | "write_off" | "count_correction";
       shipment_status: "ordered" | "received";
+      sale_status: "recorded" | "reversed";
+      stock_direction: "in" | "out";
+      count_status: "open" | "posted" | "cancelled";
       product_status: "active" | "archived";
       supplier_kind: "local" | "import";
       theme_mode: "dark" | "light" | "system";

@@ -56,6 +56,15 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     );
   }
 
+  let stock: { saleId: string | null; saleRef: string | null; productLines: number; channels: { id: string; name: string }[] } | undefined;
+  if (doc.kind === "invoice" && ["issued", "paid"].includes(doc.status)) {
+    const [{ data: sale }, { data: channels }] = await Promise.all([
+      supabase.from("sales").select("id, reference").eq("document_id", doc.id).eq("status", "recorded").maybeSingle(),
+      supabase.from("sales_channels").select("id, name").eq("active", true).order("sort_order").order("name"),
+    ]);
+    stock = { saleId: sale?.id ?? null, saleRef: sale?.reference ?? null, productLines: (lines ?? []).filter((l) => l.product_id).length, channels: channels ?? [] };
+  }
+
   return (
     <>
       {back}
@@ -64,7 +73,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       </PageHeader>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <iframe src={`/invoices/${doc.id}/pdf#view=FitH`} title={`${title} ${doc.number}`} className="h-[80vh] min-h-[560px] w-full rounded-xl border border-line bg-white" />
-        <IssuedActions doc={doc} total={rand(summary?.total)} emailReady={emailConfigured()} bizName={biz?.trading_name ?? "ATGeneral"} today={todayInSA()} />
+        <IssuedActions doc={doc} total={rand(summary?.total)} emailReady={emailConfigured()} bizName={biz?.trading_name ?? "ATGeneral"} today={todayInSA()} stock={stock} />
       </div>
     </>
   );

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { EditOpeningStock } from "@/components/EditOpeningStock";
-import { Badge, FormMessage, Panel } from "@/components/ui";
+import { Badge, FormMessage, Panel, buttonClass } from "@/components/ui";
 import { isUuid } from "@/lib/forms";
 import { date, rand } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -54,6 +54,8 @@ export default async function ProductPage({ params, searchParams }: {
             title="Stock"
             actions={moves?.length && moves.every((m) => m.source_type === "opening") ? (
               <EditOpeningStock productId={product.id} name={product.name} qty={stock?.on_hand ?? 0} cost={Number(stock?.on_hand ? stock.avg_cost : stock?.last_unit_cost ?? 0)} />
+            ) : stock?.has_history ? (
+              <Link href={`/stock/adjust?product=${product.id}`} className={buttonClass.link + " min-h-11 content-center"}>Adjust stock</Link>
             ) : undefined}
           >
             <div className="grid grid-cols-3 gap-3">
@@ -69,7 +71,11 @@ export default async function ProductPage({ params, searchParams }: {
                       <span className="text-muted">{date(m.occurred_on)} · </span>
                       {m.source_type === "shipment" && m.source_id ? (
                         <Link href={`/shipments/${m.source_id}`} className="text-fg hover:underline">{MOVE_LABEL[m.type] ?? m.type} {m.note}</Link>
-                      ) : <span className="text-fg">{MOVE_LABEL[m.type] ?? m.type}</span>}
+                      ) : m.source_type === "sale" && m.source_id ? (
+                        <Link href={`/sales/${m.source_id}`} className="text-fg hover:underline">{MOVE_LABEL[m.type] ?? m.type} {m.note}</Link>
+                      ) : m.source_type === "count" && m.source_id ? (
+                        <Link href={`/stock/counts/${m.source_id}`} className="text-fg hover:underline">{MOVE_LABEL[m.type] ?? m.type} {m.note}</Link>
+                      ) : <span className="text-fg">{MOVE_LABEL[m.type] ?? m.type}{m.source_type === "manual" && m.note ? ` · ${m.note}` : ""}</span>}
                     </span>
                     <span className={m.qty > 0 ? "font-semibold text-okt" : "font-semibold text-neg"}>
                       {m.qty > 0 ? "+" : "−"}{Math.abs(m.qty)} <span className="font-normal text-faint">@ {rand(m.unit_cost)}</span>

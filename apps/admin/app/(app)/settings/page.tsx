@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { parseTheme } from "@/lib/theme";
 import { emailConfigured } from "@/lib/email";
 import { BusinessForm } from "./BusinessForm";
+import { ListEditor } from "./ListEditor";
 import { ThemePicker } from "./ThemePicker";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -20,11 +21,13 @@ function Row({ label, value }: { label: string; value: string }) {
 export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [{ data: prefs }, { data: settings }, { data: profile }, { data: business }] = await Promise.all([
+  const [{ data: prefs }, { data: settings }, { data: profile }, { data: business }, { data: channels }, { data: reasons }] = await Promise.all([
     supabase.from("user_preferences").select("theme").eq("user_id", user!.id).maybeSingle(),
     supabase.from("current_business_settings").select("*").maybeSingle(),
     supabase.from("profiles").select("full_name, role").eq("user_id", user!.id).maybeSingle(),
     supabase.from("business_profile").select("*").maybeSingle(),
+    supabase.from("sales_channels").select("id, name, active").order("sort_order").order("name"),
+    supabase.from("adjustment_reasons").select("id, name, active, direction").order("sort_order").order("name"),
   ]);
 
   return (
@@ -65,6 +68,23 @@ export default async function SettingsPage() {
             </div>
           </section>
         ) : null}
+
+        <section id="lists" className="grid gap-6 rounded-xl border border-line bg-panel p-6 md:grid-cols-2">
+          <div className="flex flex-col gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-strong">Where you sell</h2>
+              <p className="mt-1 text-sm text-muted">Tag each sale so reports can split them out. Hidden ones stay on past sales.</p>
+            </div>
+            <ListEditor table="sales_channels" items={channels ?? []} label="place" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-strong">Adjustment reasons</h2>
+              <p className="mt-1 text-sm text-muted">Each reason either takes stock off or adds it back.</p>
+            </div>
+            <ListEditor table="adjustment_reasons" items={reasons ?? []} label="reason" />
+          </div>
+        </section>
 
         <section className="flex flex-col rounded-xl border border-line bg-panel p-6">
           <h2 className="mb-2 font-display text-lg font-semibold text-strong">Business defaults</h2>
