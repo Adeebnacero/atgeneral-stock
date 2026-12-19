@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/PageHeader";
 import { createClient } from "@/lib/supabase/server";
 import { parseTheme } from "@/lib/theme";
+import { emailConfigured } from "@/lib/email";
+import { BusinessForm } from "./BusinessForm";
 import { ThemePicker } from "./ThemePicker";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -18,10 +20,11 @@ function Row({ label, value }: { label: string; value: string }) {
 export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [{ data: prefs }, { data: settings }, { data: profile }] = await Promise.all([
+  const [{ data: prefs }, { data: settings }, { data: profile }, { data: business }] = await Promise.all([
     supabase.from("user_preferences").select("theme").eq("user_id", user!.id).maybeSingle(),
     supabase.from("current_business_settings").select("*").maybeSingle(),
     supabase.from("profiles").select("full_name, role").eq("user_id", user!.id).maybeSingle(),
+    supabase.from("business_profile").select("*").maybeSingle(),
   ]);
 
   return (
@@ -35,6 +38,33 @@ export default async function SettingsPage() {
           </div>
           <ThemePicker initial={parseTheme(prefs?.theme)} />
         </section>
+
+        {business ? (
+          <section id="business" className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-6">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-strong">Business details</h2>
+              <p className="mt-1 text-sm text-muted">Shown on your invoices and quotes.</p>
+            </div>
+            <BusinessForm key={business.updated_at} profile={business} />
+            <div id="email" className="rounded-lg border border-line p-4 text-sm">
+              <h3 className="font-display text-base font-semibold text-strong">Sending invoices by email</h3>
+              {emailConfigured() ? (
+                <p className="mt-1 text-muted">Email is switched on. Invoices and quotes are sent from your mailbox.</p>
+              ) : (
+                <div className="mt-1 flex flex-col gap-2 text-muted">
+                  <p>Email is off for now. You can still download any invoice or quote as a PDF. To switch email on:</p>
+                  <ol className="list-decimal pl-5">
+                    <li>Turn on 2-step verification for atgeneralinfo@gmail.com, then create an app password at myaccount.google.com/apppasswords.</li>
+                    <li>In Vercel, open the atgeneral-stock project, then Settings → Environment Variables, and add:
+                      <code className="mt-1 block whitespace-pre font-mono text-xs text-strong">{"SMTP_HOST = smtp.gmail.com\nSMTP_PORT = 465\nSMTP_USER = atgeneralinfo@gmail.com\nSMTP_PASS = (the app password)"}</code>
+                    </li>
+                    <li>Redeploy the latest deployment so the settings take effect.</li>
+                  </ol>
+                </div>
+              )}
+            </div>
+          </section>
+        ) : null}
 
         <section className="flex flex-col rounded-xl border border-line bg-panel p-6">
           <h2 className="mb-2 font-display text-lg font-semibold text-strong">Business defaults</h2>

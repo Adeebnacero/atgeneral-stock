@@ -1,4 +1,4 @@
-// Database types for the public schema, matching the live project after the receiving migration.
+// Database types for the public schema, matching the live project after the invoicing migration.
 // Regenerate after each migration with: pnpm --filter @atg/db gen  (needs SUPABASE_PROJECT_ID and a Supabase login)
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -29,6 +29,74 @@ export type Database = {
         };
         Update: never;
         Relationships: [];
+      };
+      business_profile: {
+        Row: {
+          address: string | null; bank_account_name: string | null; bank_account_no: string | null; bank_branch_code: string | null;
+          bank_name: string | null; email: string | null; id: boolean; invoice_footer: string | null; legal_name: string | null;
+          payment_terms_days: number; phone: string | null; quote_valid_days: number; registration_no: string | null;
+          trading_name: string; updated_at: string; website: string | null;
+        };
+        Insert: never;
+        Update: {
+          address?: string | null; bank_account_name?: string | null; bank_account_no?: string | null; bank_branch_code?: string | null;
+          bank_name?: string | null; email?: string | null; invoice_footer?: string | null; legal_name?: string | null;
+          payment_terms_days?: number; phone?: string | null; quote_valid_days?: number; registration_no?: string | null;
+          trading_name?: string; website?: string | null;
+        };
+        Relationships: [];
+      };
+      customers: {
+        Row: {
+          active: boolean; address: string | null; contact_name: string | null; created_at: string; created_by: string | null;
+          email: string | null; id: string; name: string; notes: string | null; phone: string | null; updated_at: string; vat_no: string | null;
+        };
+        Insert: {
+          active?: boolean; address?: string | null; contact_name?: string | null; email?: string | null; name: string;
+          notes?: string | null; phone?: string | null; vat_no?: string | null;
+        };
+        Update: {
+          active?: boolean; address?: string | null; contact_name?: string | null; email?: string | null; name?: string;
+          notes?: string | null; phone?: string | null; vat_no?: string | null;
+        };
+        Relationships: [];
+      };
+      documents: {
+        Row: {
+          bill_to_address: string | null; bill_to_email: string | null; bill_to_name: string | null; bill_to_phone: string | null;
+          bill_to_vat_no: string | null; created_at: string; created_by: string | null; customer_id: string | null;
+          delivery: number; discount: number; due_date: string | null; from_quote_id: string | null; id: string;
+          issue_date: string; issued_at: string | null; kind: Enum["document_kind"]; notes: string | null; number: string | null;
+          paid_on: string | null; payment_method: Enum["payment_method"] | null; payment_reference: string | null;
+          reference: string | null; sent_at: string | null; sent_to: string | null; status: Enum["document_status"]; updated_at: string;
+        };
+        Insert: {
+          bill_to_address?: string | null; bill_to_email?: string | null; bill_to_name?: string | null; bill_to_phone?: string | null;
+          bill_to_vat_no?: string | null; customer_id?: string | null; delivery?: number; discount?: number; due_date?: string | null;
+          issue_date?: string; kind: Enum["document_kind"]; notes?: string | null; reference?: string | null;
+        };
+        Update: {
+          bill_to_address?: string | null; bill_to_email?: string | null; bill_to_name?: string | null; bill_to_phone?: string | null;
+          bill_to_vat_no?: string | null; customer_id?: string | null; delivery?: number; discount?: number; due_date?: string | null;
+          issue_date?: string; notes?: string | null; reference?: string | null; status?: Enum["document_status"];
+          paid_on?: string | null; payment_method?: Enum["payment_method"] | null; payment_reference?: string | null;
+          sent_at?: string | null; sent_to?: string | null;
+        };
+        Relationships: [
+          { foreignKeyName: "documents_customer_id_fkey"; columns: ["customer_id"]; isOneToOne: false; referencedRelation: "customers"; referencedColumns: ["id"] },
+        ];
+      };
+      document_lines: {
+        Row: {
+          description: string; document_id: string; id: string; line_total: number; product_id: string | null;
+          qty: number; sort_order: number; unit_price: number;
+        };
+        Insert: { description: string; document_id: string; product_id?: string | null; qty: number; sort_order?: number; unit_price: number };
+        Update: { description?: string; product_id?: string | null; qty?: number; sort_order?: number; unit_price?: number };
+        Relationships: [
+          { foreignKeyName: "document_lines_document_id_fkey"; columns: ["document_id"]; isOneToOne: false; referencedRelation: "documents"; referencedColumns: ["id"] },
+          { foreignKeyName: "document_lines_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
       };
       categories: {
         Row: {
@@ -219,6 +287,16 @@ export type Database = {
         };
         Relationships: [];
       };
+      document_list: {
+        Row: {
+          bill_to_email: string | null; bill_to_name: string | null; created_at: string | null; customer_id: string | null;
+          delivery: number | null; discount: number | null; due_date: string | null; from_quote_id: string | null; id: string | null;
+          issue_date: string | null; kind: Enum["document_kind"] | null; line_count: number | null; number: string | null;
+          overdue: boolean | null; paid_on: string | null; payment_method: Enum["payment_method"] | null; reference: string | null;
+          sent_at: string | null; status: Enum["document_status"] | null; subtotal: number | null; total: number | null;
+        };
+        Relationships: [];
+      };
       shipment_list: {
         Row: {
           created_at: string | null; currency: string | null; duty_billed: number | null; foreign_total: number | null;
@@ -250,6 +328,7 @@ export type Database = {
     Functions: {
       receive_shipment: { Args: { p_shipment_id: string; p_received_on?: string }; Returns: undefined };
       reverse_shipment: { Args: { p_shipment_id: string }; Returns: undefined };
+      convert_quote_to_invoice: { Args: { p_quote_id: string }; Returns: string };
       correct_opening_stock: { Args: { p_product_id: string; p_qty: number; p_unit_cost: number }; Returns: undefined };
       record_opening_stock: { Args: { p_lines: Json; p_on?: string }; Returns: number };
       allocate_cents: { Args: { total: number; weights: number[] }; Returns: number[] };
@@ -264,6 +343,9 @@ export type Database = {
     };
     Enums: {
       app_role: "owner" | "manager" | "clerk" | "viewer";
+      document_kind: "quote" | "invoice";
+      document_status: "draft" | "issued" | "accepted" | "declined" | "paid" | "cancelled";
+      payment_method: "eft" | "cash" | "card" | "other";
       movement_type: "opening" | "receipt" | "receipt_reversal" | "sale" | "return" | "adjustment" | "write_off" | "count_correction";
       shipment_status: "ordered" | "received";
       product_status: "active" | "archived";
