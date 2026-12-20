@@ -1,4 +1,4 @@
-// Database types for the public schema, matching the live project after the pricing migration.
+// Database types for the public schema, matching the live project after the reports migration.
 // Regenerate after each migration with: pnpm --filter @atg/db gen  (needs SUPABASE_PROJECT_ID and a Supabase login)
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -249,6 +249,15 @@ export type Database = {
           { foreignKeyName: "product_pricing_product_id_fkey"; columns: ["product_id"]; isOneToOne: true; referencedRelation: "products"; referencedColumns: ["id"] },
         ];
       };
+      stock_value_snapshots: {
+        Row: {
+          category_id: string; taken_at: string; taken_on: string; units: number; unpriced_units: number; value_cost: number;
+          value_sell: number;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       price_history: {
         Row: {
           changed_at: string; changed_by: string | null; id: number; markup_pct: number | null; new_price: number; note: string | null;
@@ -422,6 +431,10 @@ export type Database = {
         };
         Relationships: [];
       };
+      stock_value_history: {
+        Row: { taken_on: string | null; units: number | null; value_cost: number | null; value_sell: number | null };
+        Relationships: [];
+      };
       product_stock: {
         Row: {
           avg_cost: number | null; has_history: boolean | null; last_unit_cost: number | null; on_hand: number | null;
@@ -441,6 +454,28 @@ export type Database = {
       };
     };
     Functions: {
+      can_see_cost: { Args: Record<string, never>; Returns: boolean };
+      dashboard_summary: { Args: { p_from: string; p_to: string }; Returns: Json };
+      report_sales: {
+        Args: { p_from: string; p_to: string; p_group: string };
+        Returns: {
+          key: string; label: string; sales: number; qty: number; revenue: number; cost: number | null; profit: number | null;
+        }[];
+      };
+      report_stock_value: {
+        Args: { p_group: string };
+        Returns: {
+          key: string; label: string; products: number; units: number; value_cost: number | null; value_sell: number;
+          unpriced_units: number;
+        }[];
+      };
+      report_adjustments: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          id: string; adjusted_on: string; product_id: string; product_name: string; sku: string; reason_name: string;
+          direction: Enum["stock_direction"]; qty: number; value: number | null; note: string | null;
+        }[];
+      };
       set_prices: { Args: { p: Json }; Returns: number };
       set_pricing_inputs: { Args: { p_product: string; p_cost_override: number | null; p_min_margin_pct: number | null }; Returns: undefined };
       round_price: { Args: { v: number; rule: string }; Returns: number };

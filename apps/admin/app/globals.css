@@ -27,6 +27,8 @@
   --color-neg: var(--atg-neg);
   --color-lowb: var(--atg-lowb);
   --color-outb: var(--atg-outb);
+  --color-s1: var(--atg-s1);
+  --color-s2: var(--atg-s2);
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
 }
