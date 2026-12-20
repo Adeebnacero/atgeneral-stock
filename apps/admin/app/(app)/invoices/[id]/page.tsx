@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { emailConfigured } from "@/lib/email";
-import { docTitle, suggestedPrice, todayInSA } from "@/lib/documents";
+import { docTitle, todayInSA } from "@/lib/documents";
 import { isUuid } from "@/lib/forms";
+import { loadStartingPrices } from "@/lib/productPicks";
 import { date, rand } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { DocStatus } from "../DocStatus";
@@ -28,15 +29,16 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const back = <Link href={`/invoices?kind=${doc.kind}`} className="text-sm text-muted hover:text-strong">← All {title.toLowerCase()}s</Link>;
 
   if (doc.status === "draft") {
-    const [{ data: customers }, { data: products }, { data: stock }] = await Promise.all([
+    const [{ data: customers }, { data: products }, { data: stock }, prices] = await Promise.all([
       supabase.from("customers").select("*").eq("active", true).order("name"),
-      supabase.from("product_list").select("id, sku, name, effective_markup_pct").eq("status", "active").order("name"),
-      supabase.from("product_stock").select("product_id, on_hand, avg_cost, last_unit_cost"),
+      supabase.from("product_list").select("id, sku, name").eq("status", "active").order("name"),
+      supabase.from("product_stock").select("product_id, on_hand"),
+      loadStartingPrices(supabase),
     ]);
     const stockBy = new Map((stock ?? []).map((s) => [s.product_id, s]));
     const picks: ProductPick[] = (products ?? []).map((p) => {
       const st = stockBy.get(p.id!);
-      const price = suggestedPrice(st?.avg_cost ?? null, st?.last_unit_cost ?? null, p.effective_markup_pct);
+      const price = prices.get(p.id!) ?? null;
       return {
         id: p.id!, name: p.name!, onHand: st?.on_hand ?? 0, price,
         label: `${p.name} · ${p.sku}${price !== null ? ` · ${rand(price)}` : ""}${st?.on_hand ? ` · ${st.on_hand} in stock` : ""}`,

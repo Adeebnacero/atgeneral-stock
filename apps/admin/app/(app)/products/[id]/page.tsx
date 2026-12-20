@@ -6,11 +6,13 @@ import { EditOpeningStock } from "@/components/EditOpeningStock";
 import { Badge, FormMessage, Panel, buttonClass } from "@/components/ui";
 import { isUuid } from "@/lib/forms";
 import { date, rand } from "@/lib/money";
+import { currentRole } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { loadCategoryChoices } from "../categories";
 import { ProductForm } from "../ProductForm";
 import { PartnerLinks } from "./PartnerLinks";
 import { PhotoManager } from "./PhotoManager";
+import { PricingPanel } from "./PricingPanel";
 import { ProductActions } from "./ProductActions";
 
 export const metadata: Metadata = { title: "Product" };
@@ -27,7 +29,10 @@ export default async function ProductPage({ params, searchParams }: {
   const { created } = await searchParams;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
-  const [{ data: product }, { data: photos }, { data: links }, { data: partners }, categories, { data: stock }, { data: moves }] = await Promise.all([
+  const [
+    { data: product }, { data: photos }, { data: links }, { data: partners }, categories, { data: stock }, { data: moves },
+    { data: pricing }, { data: history }, { data: settings }, role,
+  ] = await Promise.all([
     supabase.from("products").select("*").eq("id", id).maybeSingle(),
     supabase.from("product_images").select("id, storage_path").eq("product_id", id).order("sort_order").order("created_at"),
     supabase.from("supplier_products").select("id, supplier_sku, last_unit_price, currency, preferred, supplier:suppliers(id, name, kind)").eq("product_id", id).order("preferred", { ascending: false }),
@@ -35,6 +40,10 @@ export default async function ProductPage({ params, searchParams }: {
     loadCategoryChoices(supabase),
     supabase.from("product_stock").select("*").eq("product_id", id).maybeSingle(),
     supabase.from("stock_movements").select("id, type, qty, unit_cost, occurred_on, note, source_type, source_id").eq("product_id", id).order("id", { ascending: false }).limit(15),
+    supabase.from("product_pricing_list").select("*").eq("product_id", id).maybeSingle(),
+    supabase.from("price_history").select("id, old_price, new_price, note, changed_at").eq("product_id", id).order("id", { ascending: false }).limit(10),
+    supabase.from("current_business_settings").select("min_margin_pct, rounding_rule").maybeSingle(),
+    currentRole(supabase),
   ]);
   if (!product) notFound();
 
@@ -86,6 +95,32 @@ export default async function ProductPage({ params, searchParams }: {
             ) : (
               <p className="text-sm text-faint">No stock yet. Load it under <Link href="/stock/opening" className="text-acct hover:underline">Opening stock</Link> or receive a <Link href="/shipments" className="text-acct hover:underline">shipment</Link>.</p>
             )}
+          </Panel>
+          <Panel title="Pricing" intro="Recommended price = cost × (1 + markup), rounded. Sales and invoices start at the selling price.">
+            <PricingPanel
+              key={`${pricing?.sell_price}-${pricing?.cost_override}-${pricing?.min_margin_pct}-${pricing?.recommended_price}`}
+              canEdit={role === "owner"}
+              p={{
+                productId: product.id, landedCost: pricing?.landed_cost ?? null, costOverride: pricing?.cost_override ?? null,
+                markup: pricing?.markup_pct ?? null, minMargin: pricing?.min_margin_pct ?? null,
+                defaultMinMargin: settings?.min_margin_pct ?? null, price: pricing?.sell_price ?? null,
+                recommended: pricing?.recommended_price ?? null, review: pricing?.review_reason ?? null,
+                rounding: settings?.rounding_rule === "none" ? "none" : "x9.99",
+              }}
+            />
+            {history?.length ? (
+              <div className="flex flex-col gap-1">
+                <p className="text-xs font-semibold tracking-wide text-faint uppercase">Price history</p>
+                <ul className="flex flex-col divide-y divide-line text-sm">
+                  {history.map((h) => (
+                    <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                      <span className="text-muted">{date(h.changed_at)}{h.note ? ` · ${h.note}` : ""}</span>
+                      <span className="text-fg">{h.old_price !== null ? <span className="text-faint">{rand(h.old_price)} → </span> : null}<span className="font-semibold text-strong">{rand(h.new_price)}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Panel>
           <Panel title="Photos">
             <PhotoManager productId={product.id} photos={photos ?? []} alt={product.name} />
