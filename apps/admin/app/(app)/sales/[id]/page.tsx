@@ -15,9 +15,10 @@ export default async function SalePage({ params, searchParams }: { params: Promi
   const { saved } = await searchParams;
   if (!isUuid(id)) notFound();
   const supabase = await createClient();
-  const [{ data: sale }, { data: lines }] = await Promise.all([
+  const [{ data: sale }, { data: lines }, { data: canSeeCost }] = await Promise.all([
     supabase.from("sale_list").select("*").eq("id", id).maybeSingle(),
     supabase.from("sale_lines").select("*, products(name, sku)").eq("sale_id", id).order("sort_order"),
+    supabase.rpc("can_see_cost"),
   ]);
   if (!sale) notFound();
   const reversed = sale.status === "reversed";
@@ -39,7 +40,7 @@ export default async function SalePage({ params, searchParams }: { params: Promi
                   <th className="px-5 py-2.5 sm:px-6">Product</th>
                   <th className="px-3 py-2.5 text-right">Qty</th>
                   <th className="px-3 py-2.5 text-right">Price each</th>
-                  <th className="px-3 py-2.5 text-right">Cost each</th>
+                  {canSeeCost ? <th className="px-3 py-2.5 text-right">Cost each</th> : null}
                   <th className="px-5 py-2.5 text-right sm:px-6">Total</th>
                 </tr>
               </thead>
@@ -52,7 +53,7 @@ export default async function SalePage({ params, searchParams }: { params: Promi
                     </td>
                     <td className="px-3 py-3 text-right">{l.qty}</td>
                     <td className="px-3 py-3 text-right">{rand(l.unit_price)}</td>
-                    <td className="px-3 py-3 text-right text-muted">{rand(l.unit_cost)}</td>
+                    {canSeeCost ? <td className="px-3 py-3 text-right text-muted">{rand(l.unit_cost)}</td> : null}
                     <td className="px-5 py-3 text-right font-semibold text-strong sm:px-6">{rand(l.line_total)}</td>
                   </tr>
                 ))}
@@ -65,8 +66,12 @@ export default async function SalePage({ params, searchParams }: { params: Promi
           <Panel title="Summary">
             <dl className="flex flex-col gap-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold text-strong">{rand(sale.total)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Cost of stock</dt><dd>{rand(sale.cost)}</dd></div>
-              <div className="flex justify-between border-t border-line pt-2"><dt className="text-muted">Profit</dt><dd className="font-semibold text-strong">{rand(sale.profit)}</dd></div>
+              {canSeeCost ? (
+                <>
+                  <div className="flex justify-between"><dt className="text-muted">Cost of stock</dt><dd>{rand(sale.cost)}</dd></div>
+                  <div className="flex justify-between border-t border-line pt-2"><dt className="text-muted">Profit</dt><dd className="font-semibold text-strong">{rand(sale.profit)}</dd></div>
+                </>
+              ) : null}
             </dl>
             {sale.document_id ? <Link href={`/invoices/${sale.document_id}`} className="text-sm font-medium text-acct hover:underline">From invoice {sale.document_number}</Link> : null}
             {sale.note ? <p className="text-sm text-muted">{sale.note}</p> : null}

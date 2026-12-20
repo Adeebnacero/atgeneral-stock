@@ -27,6 +27,8 @@
   --atg-outb: #3d1616;
   --atg-impb: #162636;
   --atg-impt: #8cc4f5;
+  --atg-s1: #6bb52a;
+  --atg-s2: #338ced;
 }
 
 [data-theme="light"] {
@@ -56,6 +58,8 @@
   --atg-outb: #fce3e1;
   --atg-impb: #e3eef9;
   --atg-impt: #1f4e7a;
+  --atg-s1: #5e9e1f;
+  --atg-s2: #257de0;
 }
 
 @media (prefers-color-scheme: light) {
@@ -85,5 +89,7 @@
     --atg-outb: #fce3e1;
     --atg-impb: #e3eef9;
     --atg-impt: #1f4e7a;
+    --atg-s1: #5e9e1f;
+    --atg-s2: #257de0;
   }
 }

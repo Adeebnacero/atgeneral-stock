@@ -74,3 +74,18 @@ export function pct(v: number | null | undefined): string {
   if (v === null || v === undefined) return "—";
   return `${Number(v).toLocaleString("en-ZA", { maximumFractionDigits: 2 })}%`;
 }
+
+/** A headline figure with a label and an optional line underneath. */
+export function Stat({ label, value, note, tone = "strong", href, cta }: {
+  label: string; value: React.ReactNode; note?: React.ReactNode; tone?: "strong" | "warn" | "neg"; href?: string; cta?: string;
+}) {
+  const tones = { strong: "text-strong", warn: "text-warn", neg: "text-neg" };
+  return (
+    <section className="flex flex-col gap-1 rounded-xl border border-line bg-panel p-5">
+      <p className="text-xs font-semibold tracking-wide text-faint uppercase">{label}</p>
+      <p className={`font-display text-3xl font-bold ${tones[tone]}`}>{value}</p>
+      {note ? <p className="text-xs text-faint">{note}</p> : null}
+      {href && cta ? <Link href={href} className="text-xs text-acct hover:underline">{cta}</Link> : null}
+    </section>
+  );
+}

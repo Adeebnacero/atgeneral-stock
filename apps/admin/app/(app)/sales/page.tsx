@@ -20,9 +20,10 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
   let query = supabase.from("sale_list").select("*").gte("sold_on", from).lt("sold_on", to)
     .order("sold_on", { ascending: false }).order("created_at", { ascending: false });
   if (sp.channel) query = query.eq("channel_id", sp.channel);
-  const [{ data: sales }, { data: channels }] = await Promise.all([
+  const [{ data: sales }, { data: channels }, { data: canSeeCost }] = await Promise.all([
     query,
     supabase.from("sales_channels").select("id, name").order("sort_order").order("name"),
+    supabase.rpc("can_see_cost"),
   ]);
   const live = (sales ?? []).filter((s) => s.status === "recorded");
   const total = live.reduce((a, s) => a + Number(s.total), 0);
@@ -55,10 +56,12 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
         </form>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className={"grid gap-4 " + (canSeeCost ? "sm:grid-cols-3" : "sm:grid-cols-1")}>
         <Panel><p className="text-xs font-semibold tracking-wide text-faint uppercase">Sales</p><p className="font-display text-3xl font-bold text-strong">{rand(total)}</p><p className="text-xs text-faint">{items} item{items === 1 ? "" : "s"} in {live.length} sale{live.length === 1 ? "" : "s"}</p></Panel>
+        {canSeeCost ? <>
         <Panel><p className="text-xs font-semibold tracking-wide text-faint uppercase">Profit</p><p className="font-display text-3xl font-bold text-strong">{rand(profit)}</p><p className="text-xs text-faint">Sales less the cost of the stock sold</p></Panel>
         <Panel><p className="text-xs font-semibold tracking-wide text-faint uppercase">Margin</p><p className="font-display text-3xl font-bold text-strong">{margin === null ? "—" : `${margin.toFixed(1)}%`}</p><p className="text-xs text-faint">Profit as a share of sales</p></Panel>
+        </> : null}
       </div>
 
       <Panel>
@@ -72,7 +75,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                   <th className="px-3 py-2.5">Customer</th>
                   <th className="px-3 py-2.5 text-right">Items</th>
                   <th className="px-3 py-2.5 text-right">Total</th>
-                  <th className="px-5 py-2.5 text-right sm:px-6">Profit</th>
+                  <th className="px-5 py-2.5 text-right sm:px-6">{canSeeCost ? "Profit" : ""}</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,7 +89,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
                     <td className="px-3 py-3 text-muted">{s.customer_name ?? "—"}</td>
                     <td className="px-3 py-3 text-right">{s.item_count}</td>
                     <td className="px-3 py-3 text-right font-semibold text-strong">{rand(s.total)}</td>
-                    <td className="px-5 py-3 text-right sm:px-6">{s.status === "reversed" ? <Badge>Reversed</Badge> : rand(s.profit)}</td>
+                    <td className="px-5 py-3 text-right sm:px-6">{s.status === "reversed" ? <Badge>Reversed</Badge> : canSeeCost ? rand(s.profit) : null}</td>
                   </tr>
                 ))}
               </tbody>
