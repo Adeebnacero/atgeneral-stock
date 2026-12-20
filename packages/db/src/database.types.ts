@@ -1,4 +1,4 @@
-// Database types for the public schema, matching the live project after the invoicing migration.
+// Database types for the public schema, matching the live project after the pricing migration.
 // Regenerate after each migration with: pnpm --filter @atg/db gen  (needs SUPABASE_PROJECT_ID and a Supabase login)
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -238,6 +238,28 @@ export type Database = {
           { foreignKeyName: "stock_count_lines_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
         ];
       };
+      product_pricing: {
+        Row: {
+          approved_recommended: number | null; cost_override: number | null; min_margin_pct: number | null; price_set_at: string | null;
+          price_set_by: string | null; product_id: string; sell_price: number | null; updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          { foreignKeyName: "product_pricing_product_id_fkey"; columns: ["product_id"]; isOneToOne: true; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
+      };
+      price_history: {
+        Row: {
+          changed_at: string; changed_by: string | null; id: number; markup_pct: number | null; new_price: number; note: string | null;
+          old_price: number | null; pricing_cost: number | null; product_id: string; recommended: number | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          { foreignKeyName: "price_history_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ];
+      };
       product_images: {
         Row: {
           alt_text: string | null; created_at: string; created_by: string | null; id: string; product_id: string;
@@ -388,6 +410,18 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_pricing_list: {
+        Row: {
+          approved_recommended: number | null; avg_cost: number | null; below_margin: boolean | null; category_ancestor_ids: string[] | null;
+          category_id: string | null; category_path: string | null; cost_override: number | null; effective_min_margin_pct: number | null;
+          landed_cost: number | null; last_unit_cost: number | null; margin_pct: number | null; markup_is_custom: boolean | null;
+          markup_pct: number | null; min_margin_pct: number | null; name: string | null; on_hand: number | null; price_set_at: string | null;
+          pricing_cost: number | null; product_id: string | null; recommended_price: number | null;
+          review_reason: "no_price" | "cost_changed" | null; sell_price: number | null; sku: string | null;
+          status: Enum["product_status"] | null;
+        };
+        Relationships: [];
+      };
       product_stock: {
         Row: {
           avg_cost: number | null; has_history: boolean | null; last_unit_cost: number | null; on_hand: number | null;
@@ -407,6 +441,10 @@ export type Database = {
       };
     };
     Functions: {
+      set_prices: { Args: { p: Json }; Returns: number };
+      set_pricing_inputs: { Args: { p_product: string; p_cost_override: number | null; p_min_margin_pct: number | null }; Returns: undefined };
+      round_price: { Args: { v: number; rule: string }; Returns: number };
+      recommended_price: { Args: { cost: number; markup_pct: number; rule: string }; Returns: number };
       record_sale: { Args: { p: Json }; Returns: string };
       reverse_sale: { Args: { p_sale: string }; Returns: undefined };
       record_adjustment: { Args: { p_product: string; p_reason: string; p_qty: number; p_on?: string; p_note?: string | null }; Returns: string };

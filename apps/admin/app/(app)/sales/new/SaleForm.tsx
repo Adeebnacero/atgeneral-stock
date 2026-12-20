@@ -61,7 +61,7 @@ export function SaleForm({ products, channels, customers, today }: {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <Panel title="Items sold" intro="Prices start at the suggested price (cost plus your category markup). Change them to what you actually charged.">
+      <Panel title="Items sold" intro="Prices start at each product's selling price (set under Pricing). Change them to what you actually charged.">
         <div>
           <label htmlFor="add-product" className="mb-1.5 block text-sm font-medium text-fg2">Add a product</label>
           <select id="add-product" value={pick} onChange={(e) => add(e.target.value)} className={inputClass}>
